@@ -54,6 +54,7 @@ video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0
 <p class="hint">A few words each. Tap a card to show it. Everything saves on this phone as you type.</p>
 <div id="cards"></div>
 
+<div id="presets"></div>
 <button id="clear" class="alt" type="button">Clear the four bullets (keeps intro and closer)</button>
 
 <h2>Order</h2>
@@ -69,9 +70,13 @@ video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0
 {
 const DEF={
   hook:"", happened:"", changed:"", takeaway:"",
-  intro:"I'm Xander, I'm making a game called Mercs & Mines",
+  intro:"I'm Xander, by the way. I'm making a game called Mercs & Mines.",
   closer:"Back to it. See you next time."
 };
+const OLD_INTRO="I'm Xander, I'm making a game called Mercs & Mines";
+const PRESETS=[
+  {name:"Design first (7 Dec)",hook:"Twitter games vs mine",happened:"4-hour build, wrong thing, redo",changed:"Mock-ups first. v17 to v33, one evening",takeaway:"Build the right thing once"}
+];
 const META={
   hook:{t:"Hook",n:"say it 2 or 3 ways"},
   intro:{t:"Intro",n:"same every video"},
@@ -85,7 +90,7 @@ const ORDERS={
   video:["hook","intro","happened","changed","takeaway","closer"]
 };
 let S={...DEF},ord="video",i=0;
-try{const s=JSON.parse(localStorage.getItem('fb')||'null');if(s){S={...DEF,...s.v};if(s.ov===2&&ORDERS[s.o])ord=s.o}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('fb')||'null');if(s){S={...DEF,...s.v};if(s.ov===2&&ORDERS[s.o])ord=s.o;if(S.intro===OLD_INTRO)S.intro=DEF.intro}}catch(e){}
 function save(){try{localStorage.setItem('fb',JSON.stringify({v:S,o:ord,ov:2}))}catch(e){}}
 
 const cv=document.getElementById('cv'),cx=cv.getContext('2d'),vid=document.getElementById('vid');
@@ -172,6 +177,9 @@ document.getElementById('go').addEventListener('click',async()=>{
 });
 vid.addEventListener('leavepictureinpicture',()=>say('Strip closed. Tap Float to bring it back.'));
 
+const pz=document.getElementById('presets');
+PRESETS.forEach(p=>{const b=document.createElement('button');b.type='button';b.className='alt';b.textContent='Load: '+p.name;
+  b.addEventListener('click',()=>{for(const k of ["hook","happened","changed","takeaway"])S[k]=p[k];save();i=0;render();draw();say('Loaded '+p.name+'.','ok')});pz.appendChild(b)});
 render();draw();
 setInterval(draw,1000);
 }
