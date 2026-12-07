@@ -4,125 +4,176 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Floating Bullets Test</title>
+<title>Floating Bullets</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;700&display=swap">
 <style>
-/* VOICE: a field test card, plain and quick to read outdoors on a phone.
-   IDEA: a camera slate - one big button, then a checklist to tick.
-   PICTURE: the live preview of the floating strip itself.
-   COLOUR and TYPE: black slate, white chalk, one hazard yellow; Archivo Narrow.
-   LAYOUT: one column: title, preview, button, status, checklist. */
+/* VOICE: a field tool, read outdoors, one hand, in a hurry.
+   IDEA: a camera slate: the strip is the slate, the boxes are chalk.
+   PICTURE: the live strip preview, exactly what floats.
+   COLOUR and TYPE: black slate, white chalk, hazard yellow; Archivo Narrow.
+   LAYOUT: one column: strip, Float, prev/next, the six cards, order. */
 :root{color-scheme:light dark;--bg:light-dark(#f4f2ec,#111);--ink:light-dark(#141414,#f2f2f2);--card:light-dark(#fff,#1c1c1c);--line:light-dark(#d8d4ca,#333);--hz:#f5c400;--bad:#d23b2b;--ok:#2f9e5b}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Archivo Narrow",system-ui,sans-serif;overflow-x:clip}
-main{max-width:640px;margin:0 auto;padding:24px 16px 48px}
-h1{font-size:34px;line-height:1.05;margin:0 0 6px;text-wrap:balance}
-.sub{margin:0 0 18px;opacity:.8}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:32px;line-height:1.05;margin:0 0 14px}
 .prev{background:#000;border-radius:10px;overflow:hidden;border:3px solid var(--hz)}
 .prev canvas{display:block;width:100%;height:auto}
-button{font:700 20px/1 inherit;min-height:56px;width:100%;margin-top:14px;border:0;border-radius:10px;background:var(--hz);color:#111;cursor:pointer}
+button{font:700 20px/1 "Archivo Narrow",system-ui,sans-serif;min-height:56px;width:100%;margin-top:12px;border:0;border-radius:10px;background:var(--hz);color:#111;cursor:pointer}
 button.alt{background:var(--card);color:var(--ink);border:2px solid var(--line);font-size:17px;min-height:48px}
-button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--hz);outline-offset:2px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-#status{margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--card);border:2px solid var(--line);font-size:16px}
-#status.bad{border-color:var(--bad)}#status.ok{border-color:var(--ok)}
-#log{margin:8px 0 0;padding-left:18px;font-size:14px;opacity:.85}
-h2{font-size:22px;margin:28px 0 8px}
-ol.check{padding-left:22px;margin:0}ol.check li{margin-bottom:8px}
-.note{font-size:14px;opacity:.75;margin-top:18px}
+#status{margin-top:12px;font-size:15px;min-height:1.5em}
+#status.bad{color:var(--bad)}#status.ok{color:var(--ok)}
+h2{font-size:22px;margin:26px 0 4px}
+.hint{font-size:14px;opacity:.75;margin:0 0 10px}
+.card{display:block;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;cursor:pointer}
+.card.on{border-color:var(--hz)}
+.card .lab{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:15px}
+.card .lab small{font-weight:400;opacity:.7}
+textarea{width:100%;font:17px/1.35 "Archivo Narrow",system-ui,sans-serif;color:var(--ink);background:transparent;border:0;border-top:1px solid var(--line);margin-top:6px;padding:6px 0 0;resize:vertical;min-height:2.6em}
+.opts{display:grid;gap:8px;margin-top:6px}
+.opts label{display:flex;gap:10px;align-items:center;min-height:44px}
+.opts input{width:22px;height:22px;accent-color:var(--hz)}
 video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0;left:0}
 </style>
 </head>
 <body>
 <main>
-<h1>Floating bullets: test</h1>
-<p class="sub">Checks one thing: does a floating strip stay over the Pixel camera while it records?</p>
+<h1>Floating bullets</h1>
 
 <div class="prev"><canvas id="cv" width="960" height="402"></canvas></div>
-
-<button id="go" type="button">Float it</button>
+<button id="go" type="button">Float</button>
 <div class="row">
-  <button id="prev" class="alt" type="button">◀ Previous</button>
-  <button id="next" class="alt" type="button">Next ▶</button>
+  <button id="back" class="alt" type="button">◀ Previous</button>
+  <button id="fwd" class="alt" type="button">Next ▶</button>
 </div>
+<div id="status">Type your bullets below, then tap Float. In the floating strip, tap once for ⏮ ⏭.</div>
 
-<div id="status">Not started. Tap <b>Float it</b>.</div>
-<ul id="log"></ul>
+<h2>Cards</h2>
+<p class="hint">A few words each. Tap a card to show it. Everything saves on this phone as you type.</p>
+<div id="cards"></div>
 
-<h2>The test (about two minutes)</h2>
-<ol class="check">
-  <li>Tap <b>Float it</b>. A small window with the yellow strip should pop out.</li>
-  <li>Go to the home screen, open the <b>Pixel camera</b>, switch to the front camera and start recording.</li>
-  <li><b>Does the strip stay on top?</b></li>
-  <li><b>Can you drag it</b> up next to the lens? Pinch it bigger?</li>
-  <li><b>Does the clock keep counting?</b> If it freezes, the bullets couldn't change during filming.</li>
-  <li>Tap the strip once. <b>Is there a ⏭ next button?</b> Does it change the bullet?</li>
-  <li>Stop recording and play it back. <b>The strip must not be in the video.</b></li>
-</ol>
-<p class="note">Tell Wiki Claude the answer to each bold question, and copy any red message above. The bullets are sample text.</p>
+<button id="clear" class="alt" type="button">Clear the four bullets (keeps intro and closer)</button>
+
+<h2>Order</h2>
+<div class="opts">
+  <label><input type="radio" name="ord" value="film" checked> Filming order: hook last, said 2 or 3 ways</label>
+  <label><input type="radio" name="ord" value="video"> Video order: hook first</label>
+</div>
 </main>
 
 <video id="vid" muted playsinline></video>
 
 <script>
 {
-const B=["Hook: Twitter games vs mine","What happened: 4-hour bricks, then redo","What changed: mini demos","Takeaway: design first"];
-let i=0,t0=Date.now(),timer=null;
+const DEF={
+  hook:"", happened:"", changed:"", takeaway:"",
+  intro:"I'm Xander, I'm making a game called Mercs & Mines",
+  closer:"Back to it. See you next time."
+};
+const META={
+  hook:{t:"Hook",n:"say it 2 or 3 ways"},
+  intro:{t:"Intro",n:"same every video"},
+  happened:{t:"What happened",n:""},
+  changed:{t:"What changed",n:""},
+  takeaway:{t:"Takeaway",n:""},
+  closer:{t:"Closer",n:"same every video"}
+};
+const ORDERS={
+  film:["intro","happened","changed","takeaway","closer","hook"],
+  video:["hook","intro","happened","changed","takeaway","closer"]
+};
+let S={...DEF},ord="film",i=0;
+try{const s=JSON.parse(localStorage.getItem('fb')||'null');if(s){S={...DEF,...s.v};ord=ORDERS[s.o]?s.o:"film"}}catch(e){}
+function save(){try{localStorage.setItem('fb',JSON.stringify({v:S,o:ord}))}catch(e){}}
+
 const cv=document.getElementById('cv'),cx=cv.getContext('2d'),vid=document.getElementById('vid');
-const st=document.getElementById('status'),log=document.getElementById('log');
+const st=document.getElementById('status'),cards=document.getElementById('cards');
+function say(m,c){st.textContent=m;st.className=c||''}
+const keys=()=>ORDERS[ord];
 
-function say(msg,cls){st.textContent=msg;st.className=cls||''}
-function note(msg){const li=document.createElement('li');li.textContent=msg;log.appendChild(li)}
-
+function fit(text,maxW,big,small){
+  for(let s=big;s>=small;s-=4){cx.font='700 '+s+'px system-ui,sans-serif';if(cx.measureText(text).width<=maxW)return [[text],s]}
+  const words=text.split(/\s+/);
+  for(let s=small+8;s>=34;s-=4){
+    cx.font='700 '+s+'px system-ui,sans-serif';
+    const lines=[];let cur='';
+    for(const w of words){const t=cur?cur+' '+w:w;if(cx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}
+    if(cur)lines.push(cur);
+    if(lines.length<=2)return [lines,s];
+  }
+  return [[text],34];
+}
 function draw(){
-  const W=cv.width,H=cv.height;
+  const W=cv.width,H=cv.height,k=keys()[i],m=META[k];
   cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   cx.fillStyle='#f5c400';cx.fillRect(0,0,W,14);cx.fillRect(0,H-14,W,14);
-  cx.fillStyle='#fff';cx.textBaseline='middle';
-  const [head,...rest]=B[i].split(': ');const body=rest.join(': ');
-  cx.font='700 46px system-ui,sans-serif';cx.fillStyle='#f5c400';
-  cx.fillText((i+1)+'/'+B.length+'  '+head.toUpperCase(),36,92);
-  cx.fillStyle='#fff';
-  let size=78;cx.font='700 '+size+'px system-ui,sans-serif';
-  while(cx.measureText(body).width>W-72&&size>40){size-=4;cx.font='700 '+size+'px system-ui,sans-serif'}
-  cx.fillText(body,36,210);
-  const s=Math.floor((Date.now()-t0)/1000);
-  cx.font='400 34px system-ui,sans-serif';cx.fillStyle='#9a9a9a';
-  cx.fillText('clock '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),36,330);
+  cx.textBaseline='middle';
+  cx.font='700 44px system-ui,sans-serif';cx.fillStyle='#f5c400';
+  cx.fillText((i+1)+'/'+keys().length+'  '+m.t.toUpperCase()+(m.n?'  ·  '+m.n:''),36,80);
+  const txt=(S[k]||'').trim();
+  const [lines,size]=fit(txt||'(empty)',W-72,84,56);
+  cx.fillStyle=txt?'#fff':'#777';
+  cx.font='700 '+size+'px system-ui,sans-serif';
+  const lh=size*1.12,top=H/2+30-(lines.length-1)*lh/2;
+  lines.forEach((l,n)=>cx.fillText(l,36,top+n*lh));
 }
-function step(d){i=(i+d+B.length)%B.length;draw()}
+function render(){
+  cards.innerHTML='';
+  keys().forEach((k,n)=>{
+    const m=META[k],d=document.createElement('label');
+    d.className='card'+(n===i?' on':'');
+    const lab=document.createElement('div');lab.className='lab';
+    const a=document.createElement('span');a.textContent=(n+1)+'. '+m.t;
+    const b=document.createElement('small');b.textContent=m.n;
+    lab.append(a,b);
+    const ta=document.createElement('textarea');ta.rows=1;ta.value=S[k];ta.id='f-'+k;
+    ta.addEventListener('input',()=>{S[k]=ta.value;save();if(n===i)draw()});
+    ta.addEventListener('focus',()=>show(n));
+    d.addEventListener('click',()=>show(n));
+    d.append(lab,ta);cards.appendChild(d);
+  });
+}
+function show(n){
+  if(n===i)return;
+  i=n;draw();
+  cards.querySelectorAll('.card').forEach((c,j)=>c.classList.toggle('on',j===i));
+}
+function step(d){show((i+d+keys().length)%keys().length)}
 
-draw();timer=setInterval(draw,500);
-document.getElementById('next').addEventListener('click',()=>step(1));
-document.getElementById('prev').addEventListener('click',()=>step(-1));
-
-note('PiP supported here: '+(('pictureInPictureEnabled' in document)?String(document.pictureInPictureEnabled):'no API'));
-note('Canvas stream supported: '+(typeof cv.captureStream==='function'));
+document.getElementById('fwd').addEventListener('click',()=>step(1));
+document.getElementById('back').addEventListener('click',()=>step(-1));
+document.getElementById('clear').addEventListener('click',()=>{
+  for(const k of ["hook","happened","changed","takeaway"])S[k]="";
+  save();i=0;render();draw();say('Bullets cleared. Intro and closer kept.');
+});
+document.querySelectorAll('input[name=ord]').forEach(r=>{
+  r.checked=r.value===ord;
+  r.addEventListener('change',()=>{ord=r.value;save();i=0;render();draw()});
+});
 
 if('mediaSession' in navigator){
   try{
-    navigator.mediaSession.setActionHandler('nexttrack',()=>{step(1);note('Next pressed in the floating window')});
-    navigator.mediaSession.setActionHandler('previoustrack',()=>{step(-1);note('Previous pressed in the floating window')});
+    navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));
+    navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));
     navigator.mediaSession.setActionHandler('play',()=>vid.play());
     navigator.mediaSession.setActionHandler('pause',()=>{});
-  }catch(e){note('Window buttons not available: '+e.message)}
+  }catch(e){}
 }
 
 document.getElementById('go').addEventListener('click',async()=>{
   try{
-    if(!vid.srcObject){vid.srcObject=cv.captureStream(15)}
+    if(!vid.srcObject)vid.srcObject=cv.captureStream(15);
     await vid.play();
     await vid.requestPictureInPicture();
-    t0=Date.now();draw();
-    say('Floating. Now open the Pixel camera and run the test below.','ok');
-    note('Floating window opened');
-  }catch(e){
-    say('Could not float: '+e.name+' - '+e.message,'bad');
-    note('Error: '+e.name+' - '+e.message);
-  }
+    say('Floating. Open the camera and drag the strip up by the lens.','ok');
+  }catch(e){say('Could not float: '+e.name+' - '+e.message,'bad')}
 });
-vid.addEventListener('leavepictureinpicture',()=>{say('Floating window closed.');note('Floating window closed')});
+vid.addEventListener('leavepictureinpicture',()=>say('Strip closed. Tap Float to bring it back.'));
+
+render();draw();
+setInterval(draw,1000);
 }
 </script>
 </body>
