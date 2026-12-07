@@ -54,7 +54,7 @@ video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0
 <div id="status">Tap Float. In the floating strip, tap once for ⏮ ⏭, and ⏯ for the detail.</div>
 
 <h2>Cards</h2>
-<p class="hint">Top box: a few words, the cue. Bottom box: the detail, what to say. Everything saves on this phone as you type.</p>
+<p class="hint">Top box: a few words, the cue. Bottom box: the detail, what to say; " / " starts a new line. Everything saves on this phone as you type.</p>
 <div id="cards"></div>
 
 <div id="presets"></div>
@@ -82,10 +82,10 @@ const BUL=["hook","happened","changed","takeaway"];
 const PRESETS=[
   {name:"Design first (7 Dec)",
    v:{hook:"Twitter games vs mine",happened:"4-hour build, wrong thing, redo",changed:"Mock-ups first. v17 to v33, one evening",takeaway:"Build the right thing once"},
-   n:{hook:"People post impressive games on Twitter. Mine still looked bad. What am I doing wrong? (Swearing is your call.)",
-      happened:"I was designing while building. Each chunk took about 4 hours, laptop fans flat out, so I couldn't do anything else. When it built the wrong thing: another 3 or 4 hours to redo it. Don't say \"brick\".",
-      changed:"I've paused building the full game. Now I design every screen first, as a mock-up on my phone. The dig-site page: a duck talks me through it, I say what confuses me, the AI rebuilds it. Version 17 to version 33 in one evening.",
-      takeaway:"Get the design right, then build it once. One sentence. Don't talk about how other devs work."}}
+   n:{hook:"Games on Twitter look amazing. / Then there's my game. / (pause) / What am I doing wrong?",
+      happened:"Answer: designing while building. / Ask the AI for something: 4 hours, fans flat out. / Wrong thing? 3-4 more hours to redo.",
+      changed:"Paused the full game. / Designing every screen first, as phone mock-ups. / Dig-site tutorial: version 17 to version 33, one evening.",
+      takeaway:"One sentence: / Get it wrong on a mock-up, / not in a four-hour build."}}
 ];
 const META={
   hook:{t:"Hook",n:"say it 2 or 3 ways"},
@@ -110,9 +110,13 @@ const keys=()=>ORDERS[ord];
 const F=sz=>'700 '+sz+'px system-ui,sans-serif';
 
 function wrap(text,maxW){
-  const lines=[];let cur='';
-  for(const w of text.split(/\s+/)){const t=cur?cur+' '+w:w;if(cx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}
-  if(cur)lines.push(cur);return lines;
+  const lines=[];
+  for(const seg of text.split(/\s+\/\s+/)){
+    let cur='';
+    for(const w of seg.split(/\s+/)){const t=cur?cur+' '+w:w;if(cx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}
+    if(cur)lines.push(cur);
+  }
+  return lines;
 }
 function fit(text,maxW,maxH,big,small,maxLines){
   for(let sz=big;sz>=small;sz-=2){
