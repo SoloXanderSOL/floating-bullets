@@ -32,6 +32,8 @@ h2{font-size:22px;margin:26px 0 4px}
 .card .lab{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:15px}
 .card .lab small{font-weight:400;opacity:.7}
 textarea{width:100%;font:17px/1.35 "Archivo Narrow",system-ui,sans-serif;color:var(--ink);background:transparent;border:0;border-top:1px solid var(--line);margin-top:6px;padding:6px 0 0;resize:vertical;min-height:2.6em}
+textarea.det{font-size:15px;opacity:.85;min-height:3.6em}
+.dl{font-size:13px;opacity:.65;margin-top:6px}
 .opts{display:grid;gap:8px;margin-top:6px}
 .opts label{display:flex;gap:10px;align-items:center;min-height:44px}
 .opts input{width:22px;height:22px;accent-color:var(--hz)}
@@ -48,10 +50,11 @@ video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0
   <button id="back" class="alt" type="button">◀ Previous</button>
   <button id="fwd" class="alt" type="button">Next ▶</button>
 </div>
-<div id="status">Type your bullets below, then tap Float. In the floating strip, tap once for ⏮ ⏭.</div>
+<button id="det" class="alt" type="button">Show detail</button>
+<div id="status">Tap Float. In the floating strip, tap once for ⏮ ⏭, and ⏯ for the detail.</div>
 
 <h2>Cards</h2>
-<p class="hint">A few words each. Tap a card to show it. Everything saves on this phone as you type.</p>
+<p class="hint">Top box: a few words, the cue. Bottom box: the detail, what to say. Everything saves on this phone as you type.</p>
 <div id="cards"></div>
 
 <div id="presets"></div>
@@ -73,9 +76,16 @@ const DEF={
   intro:"I'm Xander, by the way. I'm making a game called Mercs & Mines.",
   closer:"Back to it. See you next time."
 };
+const DEFN={hook:"",happened:"",changed:"",takeaway:"",intro:"Straight after the hook. Same every video.",closer:"Then keep filming: the best ending sometimes comes after it."};
 const OLD_INTRO="I'm Xander, I'm making a game called Mercs & Mines";
+const BUL=["hook","happened","changed","takeaway"];
 const PRESETS=[
-  {name:"Design first (7 Dec)",hook:"Twitter games vs mine",happened:"4-hour build, wrong thing, redo",changed:"Mock-ups first. v17 to v33, one evening",takeaway:"Build the right thing once"}
+  {name:"Design first (7 Dec)",
+   v:{hook:"Twitter games vs mine",happened:"4-hour build, wrong thing, redo",changed:"Mock-ups first. v17 to v33, one evening",takeaway:"Build the right thing once"},
+   n:{hook:"People post impressive games on Twitter. Mine still looked bad. What am I doing wrong? (Swearing is your call.)",
+      happened:"I was designing while building. Each chunk took about 4 hours, laptop fans flat out, so I couldn't do anything else. When it built the wrong thing: another 3 or 4 hours to redo it. Don't say \"brick\".",
+      changed:"I've paused building the full game. Now I design every screen first, as a mock-up on my phone. The dig-site page: a duck talks me through it, I say what confuses me, the AI rebuilds it. Version 17 to version 33 in one evening.",
+      takeaway:"Get the design right, then build it once. One sentence. Don't talk about how other devs work."}}
 ];
 const META={
   hook:{t:"Hook",n:"say it 2 or 3 ways"},
@@ -89,81 +99,106 @@ const ORDERS={
   film:["intro","happened","changed","takeaway","closer","hook"],
   video:["hook","intro","happened","changed","takeaway","closer"]
 };
-let S={...DEF},ord="video",i=0;
-try{const s=JSON.parse(localStorage.getItem('fb')||'null');if(s){S={...DEF,...s.v};if(s.ov===2&&ORDERS[s.o])ord=s.o;if(S.intro===OLD_INTRO)S.intro=DEF.intro}}catch(e){}
-function save(){try{localStorage.setItem('fb',JSON.stringify({v:S,o:ord,ov:2}))}catch(e){}}
+let S={...DEF},N={...DEFN},ord="video",i=0,detail=false;
+try{const s=JSON.parse(localStorage.getItem('fb')||'null');if(s){S={...DEF,...s.v};N={...DEFN,...(s.n||{})};if(s.ov===2&&ORDERS[s.o])ord=s.o;if(S.intro===OLD_INTRO)S.intro=DEF.intro}}catch(e){}
+function save(){try{localStorage.setItem('fb',JSON.stringify({v:S,n:N,o:ord,ov:2}))}catch(e){}}
 
 const cv=document.getElementById('cv'),cx=cv.getContext('2d'),vid=document.getElementById('vid');
-const st=document.getElementById('status'),cards=document.getElementById('cards');
+const st=document.getElementById('status'),cards=document.getElementById('cards'),detB=document.getElementById('det');
 function say(m,c){st.textContent=m;st.className=c||''}
 const keys=()=>ORDERS[ord];
+const F=sz=>'700 '+sz+'px system-ui,sans-serif';
 
-function fit(text,maxW,big,small){
-  for(let s=big;s>=small;s-=4){cx.font='700 '+s+'px system-ui,sans-serif';if(cx.measureText(text).width<=maxW)return [[text],s]}
-  const words=text.split(/\s+/);
-  for(let s=small+8;s>=34;s-=4){
-    cx.font='700 '+s+'px system-ui,sans-serif';
-    const lines=[];let cur='';
-    for(const w of words){const t=cur?cur+' '+w:w;if(cx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}
-    if(cur)lines.push(cur);
-    if(lines.length<=2)return [lines,s];
+function wrap(text,maxW){
+  const lines=[];let cur='';
+  for(const w of text.split(/\s+/)){const t=cur?cur+' '+w:w;if(cx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}
+  if(cur)lines.push(cur);return lines;
+}
+function fit(text,maxW,maxH,big,small,maxLines){
+  for(let sz=big;sz>=small;sz-=2){
+    cx.font=F(sz);const L=wrap(text,maxW);
+    if(L.length<=maxLines&&L.length*sz*1.15<=maxH)return [L,sz];
   }
-  return [[text],34];
+  cx.font=F(small);return [wrap(text,maxW),small];
 }
 function draw(){
   const W=cv.width,H=cv.height,k=keys()[i],m=META[k];
   cx.fillStyle='#000';cx.fillRect(0,0,W,H);
-  cx.fillStyle='#f5c400';cx.fillRect(0,0,W,14);cx.fillRect(0,H-14,W,14);
+  cx.fillStyle='#f5c400';cx.fillRect(0,0,W,12);cx.fillRect(0,H-12,W,12);
   cx.textBaseline='middle';
-  cx.font='700 44px system-ui,sans-serif';cx.fillStyle='#f5c400';
-  cx.fillText((i+1)+'/'+keys().length+'  '+m.t.toUpperCase()+(m.n?'  ·  '+m.n:''),36,80);
-  const txt=(S[k]||'').trim();
-  const [lines,size]=fit(txt||'(empty)',W-72,84,56);
-  cx.fillStyle=txt?'#fff':'#777';
-  cx.font='700 '+size+'px system-ui,sans-serif';
-  const lh=size*1.12,top=H/2+30-(lines.length-1)*lh/2;
-  lines.forEach((l,n)=>cx.fillText(l,36,top+n*lh));
+  const txt=(S[k]||'').trim(),dt=(N[k]||'').trim();
+  cx.font=F(40);cx.fillStyle='#f5c400';
+  if(detail){
+    cx.fillText((i+1)+'/'+keys().length+'  '+m.t.toUpperCase()+'  ·  detail',32,52);
+    const body=dt||'(no detail for this card)';
+    const [L,sz]=fit(body,W-64,H-110,52,26,8);
+    cx.font=F(sz);cx.fillStyle=dt?'#fff':'#777';cx.textBaseline='top';
+    L.forEach((l,n)=>cx.fillText(l,32,92+n*sz*1.15));
+    return;
+  }
+  cx.fillText((i+1)+'/'+keys().length+'  '+m.t.toUpperCase()+(m.n?'  ·  '+m.n:'')+(dt?'  ·  ⏯ more':''),32,72);
+  const [L,sz]=fit(txt||'(empty)',W-64,H-150,84,34,3);
+  cx.font=F(sz);cx.fillStyle=txt?'#fff':'#777';
+  const lh=sz*1.12,top=H/2+30-(L.length-1)*lh/2;
+  L.forEach((l,n)=>cx.fillText(l,32,top+n*lh));
+}
+function setDetail(on){
+  detail=on;draw();
+  detB.textContent=on?'Back to the cue':'Show detail';
+  try{navigator.mediaSession.playbackState=on?'paused':'playing'}catch(e){}
 }
 function render(){
   cards.innerHTML='';
   keys().forEach((k,n)=>{
-    const m=META[k],d=document.createElement('label');
+    const m=META[k],d=document.createElement('div');
     d.className='card'+(n===i?' on':'');
     const lab=document.createElement('div');lab.className='lab';
     const a=document.createElement('span');a.textContent=(n+1)+'. '+m.t;
     const b=document.createElement('small');b.textContent=m.n;
     lab.append(a,b);
-    const ta=document.createElement('textarea');ta.rows=1;ta.value=S[k];ta.id='f-'+k;
+    const ta=document.createElement('textarea');ta.rows=1;ta.value=S[k];ta.id='f-'+k;ta.setAttribute('aria-label',m.t+' cue');
     ta.addEventListener('input',()=>{S[k]=ta.value;save();if(n===i)draw()});
-    ta.addEventListener('focus',()=>show(n));
+    const dl=document.createElement('div');dl.className='dl';dl.textContent='Detail';
+    const tb=document.createElement('textarea');tb.className='det';tb.rows=2;tb.value=N[k];tb.id='d-'+k;tb.setAttribute('aria-label',m.t+' detail');
+    tb.addEventListener('input',()=>{N[k]=tb.value;save();if(n===i)draw()});
+    ta.addEventListener('focus',()=>{show(n);if(detail)setDetail(false)});
+    tb.addEventListener('focus',()=>{show(n);if(!detail)setDetail(true)});
     d.addEventListener('click',()=>show(n));
-    d.append(lab,ta);cards.appendChild(d);
+    d.append(lab,ta,dl,tb);cards.appendChild(d);
   });
 }
 function show(n){
   if(n===i)return;
-  i=n;draw();
+  i=n;detail=false;setDetail(false);
   cards.querySelectorAll('.card').forEach((c,j)=>c.classList.toggle('on',j===i));
 }
 function step(d){show((i+d+keys().length)%keys().length)}
 
 document.getElementById('fwd').addEventListener('click',()=>step(1));
 document.getElementById('back').addEventListener('click',()=>step(-1));
+detB.addEventListener('click',()=>setDetail(!detail));
+cv.addEventListener('click',()=>setDetail(!detail));
 document.getElementById('clear').addEventListener('click',()=>{
-  for(const k of ["hook","happened","changed","takeaway"])S[k]="";
-  save();i=0;render();draw();say('Bullets cleared. Intro and closer kept.');
+  for(const k of BUL){S[k]="";N[k]=""}
+  save();i=0;render();setDetail(false);say('Bullets cleared. Intro and closer kept.');
 });
 document.querySelectorAll('input[name=ord]').forEach(r=>{
   r.checked=r.value===ord;
-  r.addEventListener('change',()=>{ord=r.value;save();i=0;render();draw()});
+  r.addEventListener('change',()=>{ord=r.value;save();i=0;render();setDetail(false)});
+});
+const pz=document.getElementById('presets');
+PRESETS.forEach(p=>{
+  const b=document.createElement('button');b.type='button';b.className='alt';b.textContent='Load: '+p.name;
+  b.addEventListener('click',()=>{for(const k of BUL){S[k]=p.v[k];N[k]=p.n[k]}save();i=0;render();setDetail(false);say('Loaded '+p.name+'.','ok')});
+  pz.appendChild(b);
 });
 
 if('mediaSession' in navigator){
   try{
     navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));
     navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));
-    navigator.mediaSession.setActionHandler('play',()=>vid.play());
-    navigator.mediaSession.setActionHandler('pause',()=>{});
+    navigator.mediaSession.setActionHandler('pause',()=>{setDetail(true);vid.play().catch(()=>{})});
+    navigator.mediaSession.setActionHandler('play',()=>{setDetail(false);vid.play().catch(()=>{})});
   }catch(e){}
 }
 
@@ -172,14 +207,12 @@ document.getElementById('go').addEventListener('click',async()=>{
     if(!vid.srcObject)vid.srcObject=cv.captureStream(15);
     await vid.play();
     await vid.requestPictureInPicture();
-    say('Floating. Open the camera and drag the strip up by the lens.','ok');
+    setDetail(detail);
+    say('Floating. Pinch it wide, drag it up under the lens. ⏯ shows the detail.','ok');
   }catch(e){say('Could not float: '+e.name+' - '+e.message,'bad')}
 });
 vid.addEventListener('leavepictureinpicture',()=>say('Strip closed. Tap Float to bring it back.'));
 
-const pz=document.getElementById('presets');
-PRESETS.forEach(p=>{const b=document.createElement('button');b.type='button';b.className='alt';b.textContent='Load: '+p.name;
-  b.addEventListener('click',()=>{for(const k of ["hook","happened","changed","takeaway"])S[k]=p[k];save();i=0;render();draw();say('Loaded '+p.name+'.','ok')});pz.appendChild(b)});
 render();draw();
 setInterval(draw,1000);
 }
