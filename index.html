@@ -57,6 +57,7 @@ video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0
 <p class="hint">Top box: a few words, the cue. Bottom box: the detail, what to say; " / " starts a new line. Everything saves on this phone as you type.</p>
 <div id="cards"></div>
 
+<div class="card"><div class="lab"><span>Watch line</span><small>bottom of every cue</small></div><textarea id="watch" rows="1" aria-label="Watch line"></textarea></div>
 <div id="presets"></div>
 <button id="clear" class="alt" type="button">Clear the four bullets (keeps intro and closer)</button>
 
@@ -74,21 +75,24 @@ video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0
 const DEF={
   hook:"", happened:"", changed:"", takeaway:"",
   intro:"I'm Xander, by the way. I'm making a game called Mercs & Mines.",
-  closer:"Back to it. See you next time."
+  closer:"Back to it. See you next time. [KEEP ROLLING]",
+  watch:""
 };
-const DEFN={hook:"",happened:"",changed:"",takeaway:"",intro:"Straight after the hook. Same every video.",closer:"Then keep filming: the best ending sometimes comes after it."};
+const DEFN={hook:"",happened:"",changed:"",takeaway:"",intro:"I'm Xander, by the way. I'm making a game called Mercs & Mines.",closer:"Back to it. See you next time. / (Keep rolling for 10 seconds)"};
+const OLD_N={intro:"Straight after the hook. Same every video.",closer:"Then keep filming: the best ending sometimes comes after it."};
+const OLD_CLOSER="Back to it. See you next time.";
 const OLD_INTRO="I'm Xander, I'm making a game called Mercs & Mines";
 const BUL=["hook","happened","changed","takeaway"];
 const PRESETS=[
   {name:"Design first (7 Dec)",
-   v:{hook:"Twitter games vs mine",happened:"4-hour build, wrong thing, redo",changed:"Mock-ups first. v17 to v33, one evening",takeaway:"Build the right thing once"},
-   n:{hook:"Games on Twitter look amazing. / Then there's my game. / (pause) / What am I doing wrong?",
-      happened:"Answer: designing while building. / Ask the AI for something: 4 hours, fans flat out. / Wrong thing? 3-4 more hours to redo.",
-      changed:"Paused the full game. / Designing every screen first, as phone mock-ups. / Dig-site tutorial: version 17 to version 33, one evening.",
-      takeaway:"One sentence: / Get it wrong on a mock-up, / not in a four-hour build."}}
+   v:{hook:"Twitter games vs mine (pause) What am I doing wrong?",happened:"Designing while building — 4 hrs, fans flat out, redo",changed:"Paused full game. Phone mock-ups first (v17 to v33)",takeaway:"Get it wrong on a mock-up, not in a 4-hour build.",watch:"WATCH: say \"v17 to v33\", not \"16 versions\" | no \"brick\""},
+   n:{hook:"Games on Twitter look amazing. / Then there's my game. / (beat, hold camera) / What am I doing wrong?",
+      happened:"Turns out, I was designing while building. / I'd ask the AI to build something: 4 hours, laptop fans flat out. / If it was the wrong thing? Another 3 or 4 hours to redo it.",
+      changed:"So I've paused building the full game. / I'm designing every screen first, as phone mock-ups (not in the game). / Dig-site tutorial went from version 17 to version 33 in one evening.",
+      takeaway:"(one sentence) / Get it wrong on a mock-up, not in a four-hour build."}}
 ];
 const META={
-  hook:{t:"Hook",n:"say it 2 or 3 ways"},
+  hook:{t:"Hook",n:""},
   intro:{t:"Intro",n:"same every video"},
   happened:{t:"What happened",n:""},
   changed:{t:"What changed",n:""},
@@ -100,13 +104,14 @@ const ORDERS={
   video:["hook","intro","happened","changed","takeaway","closer"]
 };
 let S={...DEF},N={...DEFN},ord="video",i=0,detail=false;
-try{const s=JSON.parse(localStorage.getItem('fb')||'null');if(s){S={...DEF,...s.v};N={...DEFN,...(s.n||{})};if(s.ov===2&&ORDERS[s.o])ord=s.o;if(S.intro===OLD_INTRO)S.intro=DEF.intro}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('fb')||'null');if(s){S={...DEF,...s.v};N={...DEFN,...(s.n||{})};if(s.ov===2&&ORDERS[s.o])ord=s.o;if(S.intro===OLD_INTRO)S.intro=DEF.intro;if(S.closer===OLD_CLOSER)S.closer=DEF.closer;for(const k in OLD_N)if(N[k]===OLD_N[k])N[k]=DEFN[k]}}catch(e){}
 function save(){try{localStorage.setItem('fb',JSON.stringify({v:S,n:N,o:ord,ov:2}))}catch(e){}}
 
 const cv=document.getElementById('cv'),cx=cv.getContext('2d'),vid=document.getElementById('vid');
 const st=document.getElementById('status'),cards=document.getElementById('cards'),detB=document.getElementById('det');
 function say(m,c){st.textContent=m;st.className=c||''}
 const keys=()=>ORDERS[ord];
+const note=k=>k==='hook'&&ord==='film'?'say it 2 or 3 ways':META[k].n;
 const F=sz=>'700 '+sz+'px system-ui,sans-serif';
 
 function wrap(text,maxW){
@@ -140,11 +145,13 @@ function draw(){
     L.forEach((l,n)=>cx.fillText(l,32,92+n*sz*1.15));
     return;
   }
-  cx.fillText((i+1)+'/'+keys().length+'  '+m.t.toUpperCase()+(m.n?'  ·  '+m.n:'')+(dt?'  ·  ⏯ more':''),32,72);
-  const [L,sz]=fit(txt||'(empty)',W-64,H-150,84,34,3);
+  cx.fillText((i+1)+'/'+keys().length+'  '+m.t.toUpperCase()+(note(k)?'  ·  '+note(k):'')+(dt?'  ·  ⏯ more':''),32,72);
+  const wl=(S.watch||'').trim();
+  const [L,sz]=fit(txt||'(empty)',W-64,H-(wl?200:150),84,34,3);
   cx.font=F(sz);cx.fillStyle=txt?'#fff':'#777';
-  const lh=sz*1.12,top=H/2+30-(L.length-1)*lh/2;
+  const lh=sz*1.12,top=(wl?H/2+5:H/2+30)-(L.length-1)*lh/2;
   L.forEach((l,n)=>cx.fillText(l,32,top+n*lh));
+  if(wl){const[WL,ws]=fit(wl,W-64,40,30,20,1);cx.font=F(ws);cx.fillStyle='#ff8a7a';cx.fillText(WL[0],32,H-44)}
 }
 function setDetail(on){
   detail=on;draw();
@@ -158,7 +165,7 @@ function render(){
     d.className='card'+(n===i?' on':'');
     const lab=document.createElement('div');lab.className='lab';
     const a=document.createElement('span');a.textContent=(n+1)+'. '+m.t;
-    const b=document.createElement('small');b.textContent=m.n;
+    const b=document.createElement('small');b.textContent=note(k);
     lab.append(a,b);
     const ta=document.createElement('textarea');ta.rows=1;ta.value=S[k];ta.id='f-'+k;ta.setAttribute('aria-label',m.t+' cue');
     ta.addEventListener('input',()=>{S[k]=ta.value;save();if(n===i)draw()});
@@ -183,17 +190,19 @@ document.getElementById('back').addEventListener('click',()=>step(-1));
 detB.addEventListener('click',()=>setDetail(!detail));
 cv.addEventListener('click',()=>setDetail(!detail));
 document.getElementById('clear').addEventListener('click',()=>{
-  for(const k of BUL){S[k]="";N[k]=""}
+  for(const k of BUL){S[k]="";N[k]=""}S.watch="";wt.value="";
   save();i=0;render();setDetail(false);say('Bullets cleared. Intro and closer kept.');
 });
 document.querySelectorAll('input[name=ord]').forEach(r=>{
   r.checked=r.value===ord;
   r.addEventListener('change',()=>{ord=r.value;save();i=0;render();setDetail(false)});
 });
+const wt=document.getElementById('watch');wt.value=S.watch||"";
+wt.addEventListener('input',()=>{S.watch=wt.value;save();draw()});
 const pz=document.getElementById('presets');
 PRESETS.forEach(p=>{
   const b=document.createElement('button');b.type='button';b.className='alt';b.textContent='Load: '+p.name;
-  b.addEventListener('click',()=>{for(const k of BUL){S[k]=p.v[k];N[k]=p.n[k]}save();i=0;render();setDetail(false);say('Loaded '+p.name+'.','ok')});
+  b.addEventListener('click',()=>{for(const k of BUL){S[k]=p.v[k];N[k]=p.n[k]}S.watch=p.v.watch||"";wt.value=S.watch;save();i=0;render();setDetail(false);say('Loaded '+p.name+'.','ok')});
   pz.appendChild(b);
 });
 
