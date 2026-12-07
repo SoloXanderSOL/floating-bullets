@@ -58,8 +58,8 @@ video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0
 
 <h2>Order</h2>
 <div class="opts">
-  <label><input type="radio" name="ord" value="film" checked> Filming order: hook last, said 2 or 3 ways</label>
-  <label><input type="radio" name="ord" value="video"> Video order: hook first</label>
+  <label><input type="radio" name="ord" value="video" checked> Hook first (as the video runs)</label>
+  <label><input type="radio" name="ord" value="film"> Hook last, said 2 or 3 ways (for rambles)</label>
 </div>
 </main>
 
@@ -84,9 +84,9 @@ const ORDERS={
   film:["intro","happened","changed","takeaway","closer","hook"],
   video:["hook","intro","happened","changed","takeaway","closer"]
 };
-let S={...DEF},ord="film",i=0;
-try{const s=JSON.parse(localStorage.getItem('fb')||'null');if(s){S={...DEF,...s.v};ord=ORDERS[s.o]?s.o:"film"}}catch(e){}
-function save(){try{localStorage.setItem('fb',JSON.stringify({v:S,o:ord}))}catch(e){}}
+let S={...DEF},ord="video",i=0;
+try{const s=JSON.parse(localStorage.getItem('fb')||'null');if(s){S={...DEF,...s.v};if(s.ov===2&&ORDERS[s.o])ord=s.o}}catch(e){}
+function save(){try{localStorage.setItem('fb',JSON.stringify({v:S,o:ord,ov:2}))}catch(e){}}
 
 const cv=document.getElementById('cv'),cx=cv.getContext('2d'),vid=document.getElementById('vid');
 const st=document.getElementById('status'),cards=document.getElementById('cards');
