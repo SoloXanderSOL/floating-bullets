@@ -59,7 +59,7 @@ video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0
 
 <div id="readsec" hidden>
 <h2>Lines</h2>
-<p class="hint">Read aloud: one line per screen, read it word for word. Next ▶ (or tap the strip, or ⏭ / ⏯ when floating) moves on. [Square brackets] are directions, shown in yellow and not said. One line per row below; it saves on this phone.</p>
+<p class="hint">Read aloud: one line per screen, read it word for word. Turn the gimbal wheel forward for the next line, back for the previous one (or Next ▶, or tap the strip, or ⏭ / ⏯ when floating). [Square brackets] are directions, shown in yellow and not said. One line per row below; it saves on this phone.</p>
 <textarea id="rlines" rows="16" aria-label="Lines to read"></textarea>
 <div id="rpresets"></div>
 </div>
@@ -332,6 +332,16 @@ function setMode(m){mode=m;i=0;detail=false;saveR();
 document.getElementById('mCards').addEventListener('click',()=>setMode('cards'));
 document.getElementById('mRead').addEventListener('click',()=>setMode('read'));
 render();draw();setMode(mode);
+{let held=null,upAt=0,upKey=null;
+const DIR={ZoomIn:1,ZoomOut:-1,PageDown:1,PageUp:-1,ArrowRight:1,ArrowLeft:-1,MediaTrackNext:1,MediaTrackPrevious:-1};
+window.addEventListener('keydown',e=>{const d=DIR[e.key];if(!d)return;
+  if(e.target&&e.target.tagName==='TEXTAREA'&&e.key.startsWith('Arrow'))return;
+  e.preventDefault();
+  if(held===e.key)return;
+  if(upKey&&upKey!==e.key&&performance.now()-upAt<300)return;
+  held=e.key;step(d);say((d>0?'Next':'Previous')+' (gimbal wheel)','ok')});
+window.addEventListener('keyup',e=>{if(!DIR[e.key])return;if(held===e.key)held=null;upAt=performance.now();upKey=e.key});}
+
 {const gl=document.getElementById('gLog'),t0=Date.now();
 const lg=m=>{gl.value+=((Date.now()-t0)/1000).toFixed(2)+' '+m+'\n';gl.scrollTop=gl.scrollHeight};
 const hex=dv=>[...new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength)].map(b=>b.toString(16).padStart(2,'0')).join(' ');
