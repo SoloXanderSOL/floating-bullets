@@ -79,7 +79,7 @@ video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0
 </div>
 </div>
 <h2>Gimbal (test)</h2>
-<p class="hint">Step 1 of making the gimbal's side wheel move the lines. Close the DJI Mimo app first, and turn the phone's Bluetooth on. Tap Connect, pick the gimbal from the list, then: turn the wheel forward slowly 3 times, wait 3 seconds, backward 3 times, wait, press it once, wait, press the record button once. Then tap Copy log and paste it to Claude.</p>
+<p class="hint">Step 1 of making the gimbal's side wheel move the lines. Close the DJI Mimo app first. Leave the gimbal connected to the phone as it is. FIRST, without tapping Connect, press any gimbal button and watch the log for GAMEPAD or KEY lines; then do the test below. THEN tap Connect (the list should now only show the gimbal, OM7P...), and do it again: turn the wheel forward slowly 3 times, wait 3 seconds, backward 3 times, wait, press it once, wait, press the record button once. Then tap Copy log and paste it to Claude.</p>
 <button id="gConn" class="alt" type="button">Connect gimbal</button>
 <button id="gMark" class="alt" type="button">Add a marker to the log</button>
 <textarea id="gLog" rows="10" aria-label="Gimbal log" readonly></textarea>
@@ -338,13 +338,22 @@ const hex=dv=>[...new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength)].map(b=>
 const OPT=[];for(let u=0xfff0;u<=0xffff;u++)OPT.push(u);for(let u=0xffe0;u<=0xffef;u++)OPT.push(u);for(let u=0xffd0;u<=0xffdf;u++)OPT.push(u);for(let u=0xfe00;u<=0xfeff;u++)OPT.push(u);
 OPT.push(0x180a,0x180f,0x1800,0x1801,'6e400001-b5a3-f393-e0a9-e50e24dcca9e');
 let marks=0;
+const gpLast={};
+window.addEventListener('gamepadconnected',e=>lg('GAMEPAD connected: '+e.gamepad.id+' ('+e.gamepad.buttons.length+' buttons, '+e.gamepad.axes.length+' axes)'));
+window.addEventListener('gamepaddisconnected',e=>lg('GAMEPAD disconnected: '+e.gamepad.id));
+setInterval(()=>{const gs=navigator.getGamepads?navigator.getGamepads():[];for(const g of gs){if(!g)continue;
+  const b=g.buttons.map(x=>x.pressed?1:0).join(''),a=g.axes.map(x=>x.toFixed(2)).join(',');
+  const k=g.index;if(gpLast[k]&&gpLast[k].b===b&&gpLast[k].a===a)continue;
+  if(gpLast[k])lg('GP'+k+' buttons '+b+' axes '+a+(document.hidden?' (page hidden)':''));gpLast[k]={b,a}}},50);
+['keydown','keyup'].forEach(t=>window.addEventListener(t,e=>{if(e.target&&e.target.tagName==='TEXTAREA'&&e.target.id!=='gLog')return;lg('KEY '+t+' key='+e.key+' code='+e.code+' keyCode='+e.keyCode+(document.hidden?' (page hidden)':''))}));
+document.addEventListener('visibilitychange',()=>lg('page '+(document.hidden?'hidden':'visible')));
 document.getElementById('gMark').addEventListener('click',()=>lg('---- MARKER '+(++marks)+' ----'));
 document.getElementById('gCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(gl.value);say('Log copied.','ok')}catch(e){gl.select();say('Copy failed: select the log and copy it by hand.','bad')}});
 document.getElementById('gConn').addEventListener('click',async()=>{
   if(!navigator.bluetooth){lg('No Web Bluetooth in this browser. Use Chrome on Android.');return}
   try{
     lg('Asking for a device...');
-    const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:OPT});
+    const dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'OM'},{namePrefix:'DJI'},{namePrefix:'Osmo'}],optionalServices:OPT});
     lg('Picked: '+(dev.name||'(no name)')+' id '+dev.id);
     dev.addEventListener('gattserverdisconnected',()=>lg('DISCONNECTED'));
     const srv=await dev.gatt.connect();lg('Connected');
