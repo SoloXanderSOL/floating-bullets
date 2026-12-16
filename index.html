@@ -43,6 +43,10 @@ video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0
 <body>
 <main>
 <h1>Floating bullets</h1>
+<div class="row" id="modes">
+  <button id="mCards" type="button">Cards</button>
+  <button id="mRead" class="alt" type="button">Read aloud</button>
+</div>
 
 <div class="prev"><canvas id="cv" width="960" height="402"></canvas></div>
 <button id="go" type="button">Float</button>
@@ -53,6 +57,13 @@ video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0
 <button id="det" class="alt" type="button">Show detail</button>
 <div id="status">Tap Float. In the floating strip, tap once for ⏮ ⏭, and ⏯ for the detail.</div>
 
+<div id="readsec" hidden>
+<h2>Lines</h2>
+<p class="hint">Read aloud: one line per screen, read it word for word. Next ▶ (or tap the strip, or ⏭ / ⏯ when floating) moves on. [Square brackets] are directions, shown in yellow and not said. One line per row below; it saves on this phone.</p>
+<textarea id="rlines" rows="16" aria-label="Lines to read"></textarea>
+<div id="rpresets"></div>
+</div>
+<div id="cardsec">
 <h2>Cards</h2>
 <p class="hint">Top box: a few words, the cue. Bottom box: the detail, what to say; " / " starts a new line. Everything saves on this phone as you type.</p>
 <div id="cards"></div>
@@ -65,6 +76,7 @@ video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0
 <div class="opts">
   <label><input type="radio" name="ord" value="video" checked> Hook first (as the video runs)</label>
   <label><input type="radio" name="ord" value="film"> Hook last, said 2 or 3 ways (for rambles)</label>
+</div>
 </div>
 </main>
 
@@ -106,6 +118,47 @@ const PRESETS=[
       changed:"So I've paused building the full game. / I'm designing every screen first, as phone mock-ups (not in the game). / Dig-site tutorial went from version 17 to version 33 in one evening.",
       takeaway:"(one sentence) / Get it wrong on a mock-up, not in a four-hour build."}}
 ];
+const SCRIPTS=[
+ {
+  "name": "Magic bars: the smelter (16 Dec)",
+  "lines": [
+   "I'm designing a smelter for my game.",
+   "It's the building that turns ore into steel.",
+   "So I asked Google's AI, Gemini, to draw one.",
+   "It poured molten steel straight onto the bare ground...",
+   "...and the steel set into perfect, neat bars. [hold the lens]",
+   "I'm Xander, by the way. I'm making a game called Mercs & Mines.",
+   "[phone up: the first picture] Here it is.",
+   "That's not how steel works.",
+   "And the ramp for the ore went nowhere.",
+   "So I asked it: how would that actually work?",
+   "That gave me a proper furnace...",
+   "...a chute to carry the molten steel...",
+   "...and moulds on rollers to catch it.",
+   "And the ramp now runs up into a hopper.",
+   "That's a funnel that feeds the ore into the furnace.",
+   "But there was still nowhere for the workers to stand.",
+   "So I asked: where do the workers stand?",
+   "That gave me a walkway round the furnace, and stairs.",
+   "And a shovel, by the hopper.",
+   "[phone up: the last picture] That's the one I picked.",
+   "Then Claude, the AI that builds my game, made it into a 3D model, to scale.",
+   "It's a guide for painting the final art.",
+   "And it came out bigger than my headquarters.",
+   "[phone up: the base] It spills off its plot and right across the road.",
+   "So I'll have to shrink it. [beat]",
+   "The first picture had steel making itself.",
+   "The last one has somewhere to stand, and a shovel.",
+   "I didn't get there by asking for a better picture.",
+   "I got there by asking how it works. [hold the lens]",
+   "Back to it. See you next time. [keep rolling]"
+  ]
+ }
+];
+let R=[],mode="cards";
+try{const r=JSON.parse(localStorage.getItem('fbr')||'null');if(r){R=r.lines||[];if(r.mode==="read")mode="read"}}catch(e){}
+function saveR(){try{localStorage.setItem('fbr',JSON.stringify({lines:R,mode}))}catch(e){}}
+const count=()=>mode==="read"?Math.max(R.length,1):keys().length;
 const META={
   hook:{t:"Hook",n:""},
   intro:{t:"Intro",n:"same every video"},
@@ -145,7 +198,25 @@ function fit(text,maxW,maxH,big,small,maxLines){
   }
   cx.font=F(small);return [wrap(text,maxW),small];
 }
+function drawRead(){
+  const W=cv.width,H=cv.height,raw=(R[i]||'').trim(),nx=(R[i+1]||'').replace(/\[[^\]]*\]/g,'').trim();
+  const dirs=[...raw.matchAll(/\[([^\]]*)\]/g)].map(x=>x[1].trim()).filter(Boolean);
+  const line=raw.replace(/\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim();
+  cx.fillStyle='#000';cx.fillRect(0,0,W,H);
+  cx.fillStyle='#f5c400';cx.fillRect(0,0,W,12);cx.fillRect(0,H-12,W,12);
+  cx.textBaseline='middle';
+  const head=(i+1)+'/'+count()+(dirs.length?'  ·  '+dirs.join(' · ').toUpperCase():'');
+  const[HL,hs]=fit(head,W-64,44,40,22,1);cx.font=F(hs);cx.fillStyle='#f5c400';cx.fillText(HL[0],32,56);
+  const body=line||(R.length?'(direction only)':'(no lines: paste them below)');
+  const[L,sz]=fit(body,W-64,H-190,80,34,3);
+  cx.font=F(sz);cx.fillStyle=line?'#fff':'#777';
+  const lh=sz*1.12,top=H/2+4-(L.length-1)*lh/2;
+  L.forEach((l,n)=>cx.fillText(l,32,top+n*lh));
+  const nt=i+1<R.length?'NEXT: '+(nx||'(direction)'):'END';
+  const[NL,ns]=fit(nt,W-64,40,28,18,1);cx.font=F(ns);cx.fillStyle='#8a8a8a';cx.fillText(NL[0],32,H-44);
+}
 function draw(){
+  if(mode==="read")return drawRead();
   const W=cv.width,H=cv.height,k=keys()[i],m=META[k];
   cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   cx.fillStyle='#f5c400';cx.fillRect(0,0,W,12);cx.fillRect(0,H-12,W,12);
@@ -198,12 +269,12 @@ function show(n){
   i=n;detail=false;setDetail(false);
   cards.querySelectorAll('.card').forEach((c,j)=>c.classList.toggle('on',j===i));
 }
-function step(d){show((i+d+keys().length)%keys().length)}
+function step(d){show((i+d+count())%count())}
 
 document.getElementById('fwd').addEventListener('click',()=>step(1));
 document.getElementById('back').addEventListener('click',()=>step(-1));
 detB.addEventListener('click',()=>setDetail(!detail));
-cv.addEventListener('click',()=>setDetail(!detail));
+cv.addEventListener('click',()=>mode==='read'?step(1):setDetail(!detail));
 document.getElementById('clear').addEventListener('click',()=>{
   for(const k of BUL){S[k]="";N[k]=""}S.watch="";wt.value="";
   save();i=0;render();setDetail(false);say('Bullets cleared. Intro and closer kept.');
@@ -225,8 +296,8 @@ if('mediaSession' in navigator){
   try{
     navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));
     navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));
-    navigator.mediaSession.setActionHandler('pause',()=>{setDetail(true);vid.play().catch(()=>{})});
-    navigator.mediaSession.setActionHandler('play',()=>{setDetail(false);vid.play().catch(()=>{})});
+    navigator.mediaSession.setActionHandler('pause',()=>{if(mode==='read'){step(1);vid.play().catch(()=>{});return}setDetail(true);vid.play().catch(()=>{})});
+    navigator.mediaSession.setActionHandler('play',()=>{if(mode==='read'){step(1);vid.play().catch(()=>{});return}setDetail(false);vid.play().catch(()=>{})});
   }catch(e){}
 }
 
@@ -241,7 +312,20 @@ document.getElementById('go').addEventListener('click',async()=>{
 });
 vid.addEventListener('leavepictureinpicture',()=>say('Strip closed. Tap Float to bring it back.'));
 
-render();draw();
+const rl=document.getElementById('rlines'),rp=document.getElementById('rpresets');
+const setR=a=>{R=a.map(s=>s.trim()).filter(Boolean);if(i>=count())i=count()-1;saveR();draw()};
+rl.value=R.join('\n');
+rl.addEventListener('input',()=>setR(rl.value.split('\n')));
+SCRIPTS.forEach(p=>{const b=document.createElement('button');b.type='button';b.className='alt';b.textContent='Load: '+p.name;b.addEventListener('click',()=>{rl.value=p.lines.join('\n');i=0;setR(p.lines);say('Loaded '+p.name+'. '+R.length+' lines.','ok')});rp.appendChild(b)});
+function setMode(m){mode=m;i=0;detail=false;saveR();
+  document.getElementById('readsec').hidden=m!=='read';document.getElementById('cardsec').hidden=m==='read';
+  document.getElementById('mCards').className=m==='read'?'alt':'';document.getElementById('mRead').className=m==='read'?'':'alt';
+  detB.hidden=m==='read';
+  if(m!=='read'){render();setDetail(false)}else draw();
+  say(m==='read'?'Read aloud: one line per screen. Next ▶ or tap the strip to move on.':'Cards mode.')}
+document.getElementById('mCards').addEventListener('click',()=>setMode('cards'));
+document.getElementById('mRead').addEventListener('click',()=>setMode('read'));
+render();draw();setMode(mode);
 setInterval(draw,1000);
 }
 </script>
