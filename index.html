@@ -78,6 +78,12 @@ video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0
   <label><input type="radio" name="ord" value="film"> Hook last, said 2 or 3 ways (for rambles)</label>
 </div>
 </div>
+<h2>Gimbal (test)</h2>
+<p class="hint">Step 1 of making the gimbal's side wheel move the lines. Close the DJI Mimo app first, and turn the phone's Bluetooth on. Tap Connect, pick the gimbal from the list, then: turn the wheel forward slowly 3 times, wait 3 seconds, backward 3 times, wait, press it once, wait, press the record button once. Then tap Copy log and paste it to Claude.</p>
+<button id="gConn" class="alt" type="button">Connect gimbal</button>
+<button id="gMark" class="alt" type="button">Add a marker to the log</button>
+<textarea id="gLog" rows="10" aria-label="Gimbal log" readonly></textarea>
+<button id="gCopy" class="alt" type="button">Copy log</button>
 </main>
 
 <video id="vid" muted playsinline></video>
@@ -326,6 +332,34 @@ function setMode(m){mode=m;i=0;detail=false;saveR();
 document.getElementById('mCards').addEventListener('click',()=>setMode('cards'));
 document.getElementById('mRead').addEventListener('click',()=>setMode('read'));
 render();draw();setMode(mode);
+{const gl=document.getElementById('gLog'),t0=Date.now();
+const lg=m=>{gl.value+=((Date.now()-t0)/1000).toFixed(2)+' '+m+'\n';gl.scrollTop=gl.scrollHeight};
+const hex=dv=>[...new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength)].map(b=>b.toString(16).padStart(2,'0')).join(' ');
+const OPT=[];for(let u=0xfff0;u<=0xffff;u++)OPT.push(u);for(let u=0xffe0;u<=0xffef;u++)OPT.push(u);for(let u=0xffd0;u<=0xffdf;u++)OPT.push(u);for(let u=0xfe00;u<=0xfeff;u++)OPT.push(u);
+OPT.push(0x180a,0x180f,0x1800,0x1801,'6e400001-b5a3-f393-e0a9-e50e24dcca9e');
+let marks=0;
+document.getElementById('gMark').addEventListener('click',()=>lg('---- MARKER '+(++marks)+' ----'));
+document.getElementById('gCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(gl.value);say('Log copied.','ok')}catch(e){gl.select();say('Copy failed: select the log and copy it by hand.','bad')}});
+document.getElementById('gConn').addEventListener('click',async()=>{
+  if(!navigator.bluetooth){lg('No Web Bluetooth in this browser. Use Chrome on Android.');return}
+  try{
+    lg('Asking for a device...');
+    const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:OPT});
+    lg('Picked: '+(dev.name||'(no name)')+' id '+dev.id);
+    dev.addEventListener('gattserverdisconnected',()=>lg('DISCONNECTED'));
+    const srv=await dev.gatt.connect();lg('Connected');
+    const ss=await srv.getPrimaryServices();lg('Services: '+ss.length);
+    let n=0;
+    for(const s of ss){lg('S '+s.uuid);
+      let cs=[];try{cs=await s.getCharacteristics()}catch(e){lg('  chars failed: '+e.message)}
+      for(const c of cs){const p=c.properties,fl=['read','write','writeWithoutResponse','notify','indicate'].filter(k=>p[k]).join(',');lg('  C '+c.uuid+' ['+fl+']');
+        if(p.read){try{const v=await c.readValue();lg('    read: '+hex(v))}catch(e){lg('    read failed: '+e.message)}}
+        if(p.notify||p.indicate){try{const id=c.uuid.slice(4,8);c.addEventListener('characteristicvaluechanged',ev=>{n++;lg('N '+id+': '+hex(ev.target.value))});await c.startNotifications();lg('    listening')}catch(e){lg('    notify failed: '+e.message)}}
+      }}
+    lg('Ready. Turn the wheel now.');say('Gimbal connected. Turn the wheel.','ok');
+  }catch(e){lg('Failed: '+e.name+' - '+e.message);say('Gimbal: '+e.message,'bad')}
+});}
+
 setInterval(draw,1000);
 }
 </script>
