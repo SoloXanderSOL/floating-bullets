@@ -164,7 +164,21 @@ const SCRIPTS=[
 let R=[],mode="cards";
 try{const r=JSON.parse(localStorage.getItem('fbr')||'null');if(r){R=r.lines||[];if(r.mode==="read")mode="read"}}catch(e){}
 function saveR(){try{localStorage.setItem('fbr',JSON.stringify({lines:R,mode}))}catch(e){}}
-const count=()=>mode==="read"?Math.max(R.length,1):keys().length;
+const count=()=>mode==="read"?RL().length:keys().length;
+const KM={
+ kmOn:{t:"BEFORE FILMING: KEY MAPPER ON",b:"1. Settings → Accessibility → Key Mapper → ON / 2. Settings → Notifications → Device & app notifications (Notification read, reply & control) → Key Mapper → Allow notification access ON / 3. Pause any music or podcast / Then: Float, open the camera, turn the wheel forward to start."},
+ kmOff:{t:"AFTER FILMING: KEY MAPPER OFF",b:"1. Settings → Accessibility → Key Mapper → OFF / 2. Settings → Notifications → Device & app notifications (Notification read, reply & control) → Key Mapper → Allow notification access OFF / Battery setting can stay as it is."}};
+const RL=()=>["@kmOn",...R,"@kmOff"];
+function drawRemind(k){
+  const W=cv.width,H=cv.height,r=KM[k];
+  cx.fillStyle='#000';cx.fillRect(0,0,W,H);
+  cx.fillStyle='#f5c400';cx.fillRect(0,0,W,12);cx.fillRect(0,H-12,W,12);
+  cx.textBaseline='middle';
+  const[HL,hs]=fit((i+1)+'/'+count()+'  ·  '+r.t,W-64,44,40,22,1);cx.font=F(hs);cx.fillStyle='#f5c400';cx.fillText(HL[0],32,52);
+  const[L,sz]=fit(r.b,W-64,H-100,40,18,10);
+  cx.font=F(sz);cx.fillStyle='#fff';cx.textBaseline='top';
+  L.forEach((l,n)=>cx.fillText(l,32,86+n*sz*1.15));
+}
 const META={
   hook:{t:"Hook",n:""},
   intro:{t:"Intro",n:"same every video"},
@@ -174,8 +188,8 @@ const META={
   closer:{t:"Closer",n:"same every video"}
 };
 const ORDERS={
-  film:["intro","happened","changed","takeaway","closer","hook"],
-  video:["hook","intro","happened","changed","takeaway","closer"]
+  film:["kmOn","intro","happened","changed","takeaway","closer","hook","kmOff"],
+  video:["kmOn","hook","intro","happened","changed","takeaway","closer","kmOff"]
 };
 let S={...DEF},N={...DEFN},ord="video",i=0,detail=false;
 try{const s=JSON.parse(localStorage.getItem('fb')||'null');if(s){S={...DEF,...s.v};N={...DEFN,...(s.n||{})};if(s.ov===2&&ORDERS[s.o])ord=s.o;if(S.intro===OLD_INTRO)S.intro=DEF.intro;if(S.closer===OLD_CLOSER)S.closer=DEF.closer;for(const k in OLD_N)if(N[k]===OLD_N[k])N[k]=DEFN[k]}}catch(e){}
@@ -205,7 +219,8 @@ function fit(text,maxW,maxH,big,small,maxLines){
   cx.font=F(small);return [wrap(text,maxW),small];
 }
 function drawRead(){
-  const W=cv.width,H=cv.height,raw=(R[i]||'').trim(),nx=(R[i+1]||'').replace(/\[[^\]]*\]/g,'').trim();
+  const LL=RL();if(LL[i]&&LL[i][0]==='@')return drawRemind(LL[i].slice(1));
+  const W=cv.width,H=cv.height,raw=(LL[i]||'').trim(),nx=(LL[i+1]||'').replace(/\[[^\]]*\]/g,'').replace(/^@kmOff$/,'(Key Mapper off reminder)').trim();
   const dirs=[...raw.matchAll(/\[([^\]]*)\]/g)].map(x=>x[1].trim()).filter(Boolean);
   const line=raw.replace(/\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim();
   cx.fillStyle='#000';cx.fillRect(0,0,W,H);
@@ -218,11 +233,12 @@ function drawRead(){
   cx.font=F(sz);cx.fillStyle=line?'#fff':'#777';
   const lh=sz*1.12,top=H/2+4-(L.length-1)*lh/2;
   L.forEach((l,n)=>cx.fillText(l,32,top+n*lh));
-  const nt=i+1<R.length?'NEXT: '+(nx||'(direction)'):'END';
+  const nt=i+1<LL.length?'NEXT: '+(nx||'(direction)'):'END';
   const[NL,ns]=fit(nt,W-64,40,28,18,1);cx.font=F(ns);cx.fillStyle='#8a8a8a';cx.fillText(NL[0],32,H-44);
 }
 function draw(){
   if(mode==="read")return drawRead();
+  {const k0=keys()[i];if(KM[k0])return drawRemind(k0);}
   const W=cv.width,H=cv.height,k=keys()[i],m=META[k];
   cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   cx.fillStyle='#f5c400';cx.fillRect(0,0,W,12);cx.fillRect(0,H-12,W,12);
@@ -255,6 +271,7 @@ function render(){
   keys().forEach((k,n)=>{
     const m=META[k],d=document.createElement('div');
     d.className='card'+(n===i?' on':'');
+    if(KM[k]){const lab=document.createElement('div');lab.className='lab';lab.textContent=(n+1)+'. '+KM[k].t;d.append(lab);d.addEventListener('click',()=>show(n));cards.appendChild(d);return}
     const lab=document.createElement('div');lab.className='lab';
     const a=document.createElement('span');a.textContent=(n+1)+'. '+m.t;
     const b=document.createElement('small');b.textContent=note(k);
